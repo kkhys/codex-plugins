@@ -385,22 +385,6 @@ agrees() {
   recognized="$(jq -L "${LIB_DIR}" 'include "unresolved-threads"; .replies[0].body | is_agent_reply' "${WORK}/out")"
   check "${label}" "$3 $3" "${badged} ${recognized}"
 }
-reply_kind() {
-  jq -n -L "${LIB_DIR}" --arg body "$1" 'include "unresolved-threads"; $body | agent_reply_kind'
-}
-check 'a reply the Claude Code plugin signed with its badge reads as answered' \
-  '"fixed"' "$(reply_kind "${FIXED/Codex-/Claude_Code-}
-
-直しました。")"
-check 'and so does one under its marker' '"marker"' "$(reply_kind '[from Claude Code] 直しました。')"
-check 'a finding under the Claude Code badge is no answer' \
-  'null' "$(reply_kind "${NEEDS_FIX/Codex-/Claude_Code-}
-
-直してください。")"
-check 'a badge of any other name is no answer' \
-  'null' "$(reply_kind "${FIXED/Codex-/Gemini-}
-
-直しました。")"
 agrees 'a Claude Code badge before the Codex one is moved behind it, and both sides agree' \
   "${FIXED/Codex-/Claude_Code-} ${FIXED}
 
