@@ -1,0 +1,4 @@
+interface:
+  display_name: "Fix Review"
+  short_description: "Read, fix, reply to and resolve PR review comments"
+  default_prompt: "Use $fix-review to handle the unresolved review comments on this PR."

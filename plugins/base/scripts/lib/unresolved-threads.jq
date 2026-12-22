@@ -1,10 +1,43 @@
 # Shape a reviewThreads connection (see review-threads.graphql) into the
 # unresolved-thread list every PR skill consumes. One definition keeps the
-# PENDING-draft filter and the deleted-user fallback identical for every
-# script that lists threads.
+# PENDING-draft filter, the deleted-user fallback, and the trust and reply
+# flags identical between the babysit watcher and
+# read-unresolved-pr-comments.sh.
 #
 # jq module: load with `jq -L <lib dir> 'include "unresolved-threads"; ...'`.
 # Null-tolerant: a partial GraphQL response yields [] rather than an error.
+
+include "attribution";
+
+# Review bots an agent may take requests from. A comment is otherwise followed
+# only when its author can write to the repository: anyone can comment on a
+# public PR, and a comment is a request to change code.
+def trusted_bots: ["copilot", "copilot-pull-request-reviewer"];
+
+def is_trusted:
+  (.authorAssociation as $association
+   | ["OWNER", "MEMBER", "COLLABORATOR"] | index($association) != null)
+  or (((.author.login // "") | ascii_downcase | rtrimstr("[bot]")) as $login
+      | trusted_bots | index($login) != null);
+
+# An agent's reply opens with the marker (older replies) or with a Codex
+# badge of a reply kind, which replaced it; an "(aside)" line may stand before
+# the badge. A review comment carries a Codex badge too (needs fix,
+# optional), and that is a finding, not an answer. review-format.py leaves the
+# marker off a reply only when it opens with this same pattern.
+# The same user runs the Claude Code plugin this one is ported from, on the
+# same pull requests: its marker and its badge are read as answers too, or a
+# thread it answered would be fixed and answered a second time.
+# Yields the kind of the reply ("marker" for the older form), or null.
+def agent_reply_kind:
+  if startswith(marker) or startswith("[from Claude Code]") then "marker"
+  else ([ split("\n")[] | select(test("^\\s*$") | not) ]
+        | (if .[0] == "(aside)" then .[1] else .[0] end) // ""
+        | (capture("^!\\[[^\\]]*\\]\\(https://img\\.shields\\.io/badge/(Codex|Claude_Code)-(?<kind>fixed|no_change|deferred|question)-").kind
+           // null))
+  end;
+
+def is_agent_reply: agent_reply_kind != null;
 
 def unresolved_threads:
   [ ((.nodes) // [])[]
@@ -22,9 +55,19 @@ def unresolved_threads:
                     | {
                         author: (.author.login // "ghost"),
                         association: .authorAssociation,
+                        trusted: is_trusted,
                         body: .body,
                         url: .url,
                         created_at: .createdAt
                       } ]
       }
-    | select((.comments | length) > 0) ];
+    | select((.comments | length) > 0)
+    # The agent's reply is the last word until the reviewer writes again. The
+    # marker or the badge alone is not enough: an outsider could type either to
+    # hide a thread.
+    # A reply answers something, so the comment that opens a thread never counts.
+    | .replied = ((.comments | length) > 1
+                  and (.comments[-1] | .trusted and ((.body // "") | is_agent_reply)))
+    # deferred and question leave the thread to the reviewer; only a caller
+    # that knows the kind can tell which answered threads it may resolve.
+    | .reply_kind = (if .replied then (.comments[-1].body | agent_reply_kind) else null end) ];
