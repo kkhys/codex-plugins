@@ -1,0 +1,6 @@
+interface:
+  display_name: "Mode"
+  short_description: "Entry skill the SessionStart hook loads"
+  default_prompt: "Use $mode to route this request to its playbook."
+policy:
+  allow_implicit_invocation: false

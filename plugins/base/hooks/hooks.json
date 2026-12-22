@@ -1,0 +1,29 @@
+{
+  "description": "Load the mode skill into every session, and delete merged branches when a turn ends",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${PLUGIN_ROOT}/scripts/load-mode-skill.sh\"",
+            "timeout": 10,
+            "additionalContextLimit": 0
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${PLUGIN_ROOT}/scripts/cleanup-merged-branches.sh\"",
+            "timeout": 15,
+            "statusMessage": "Cleaning up merged branches..."
+          }
+        ]
+      }
+    ]
+  }
+}

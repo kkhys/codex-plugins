@@ -1,0 +1,4 @@
+interface:
+  display_name: "Babysit"
+  short_description: "Watch a PR until CI is green and reviews are clean"
+  default_prompt: "Use $babysit to watch this PR until CI is green and its review threads are settled."

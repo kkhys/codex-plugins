@@ -1,0 +1,4 @@
+interface:
+  display_name: "Conflicts"
+  short_description: "Resolve merge, rebase and cherry-pick conflicts"
+  default_prompt: "Use $conflicts to resolve the conflicts of the merge or rebase in progress."

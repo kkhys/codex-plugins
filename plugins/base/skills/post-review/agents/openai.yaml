@@ -1,0 +1,4 @@
+interface:
+  display_name: "Post Review"
+  short_description: "Post a review to a PR as a PENDING review"
+  default_prompt: "Use $post-review to post these findings to the PR as a pending review."

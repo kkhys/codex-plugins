@@ -1,0 +1,4 @@
+interface:
+  display_name: "PR QA"
+  short_description: "Record a PR manual test in a headless browser"
+  default_prompt: "Use $pr-qa to record the manual test of this PR."

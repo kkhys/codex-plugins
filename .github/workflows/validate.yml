@@ -29,6 +29,15 @@ jobs:
         run: |
           find plugins -name '*.sh' -print0 | xargs -0 -r shellcheck
 
+  python:
+    name: Python syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile every Python script
+        run: python3 -m compileall -q plugins scripts
+
   scripts:
     name: Script tests
     runs-on: ubuntu-latest
