@@ -13,8 +13,10 @@ set -euo pipefail
 # CODEX_HOME of its own under --out and installs the plugin there from its
 # marketplace (the directory two levels above the plugin), as it is on disk,
 # uncommitted changes included. The login is the user's: auth.json is a link
-# to the one in the caller's CODEX_HOME. Nothing else of the user's Codex
-# (config.toml, hooks, other plugins, sessions) is visible to the run.
+# to the one in the caller's CODEX_HOME. Nothing else of that CODEX_HOME
+# (config.toml, hooks, other plugins, sessions) is visible to the run. The
+# skills in ~/.agents/skills still are: Codex reads them from HOME, which
+# the run keeps, because git and the login need it.
 #
 # run starts the session in --dir with the prompt on stdin and writes into
 # --out, which must be new or empty, outside the plugin, and in a directory
