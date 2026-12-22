@@ -30,8 +30,10 @@ set -euo pipefail
 #   codex-home/   the session's CODEX_HOME: config.toml (on-request approvals
 #                 answered by the auto reviewer, the workspace-write sandbox,
 #                 no login shell and no shell snapshot, either of which
-#                 would bring the user's PATH back, and the subagent tools
-#                 the roles need), the installed plugin,
+#                 would bring the user's PATH back, the subagent tools the
+#                 roles need, and the high reasoning effort the README asks
+#                 for: on medium a session closed its turn before the commit
+#                 in five runs of five), the installed plugin,
 #                 the session's rollout
 #   state/ tmp/   the session's XDG_STATE_HOME and TMPDIR, so its progress
 #                 notes, reflect lines and watcher state never reach the
@@ -92,8 +94,9 @@ absolute_file() {
 }
 
 # The event is the line whose top-level type is turn.completed or turn.failed.
-# Other events quote the same words, so grep only narrows the lines and jq
-# decides. fromjson? skips a last line that is still being written.
+# grep only narrows the lines and jq decides, so an event that nests an object
+# of that type does not count. fromjson? skips a last line that is still being
+# written.
 has_result() {
   grep -E '"type":"turn\.(completed|failed)"' "$1/stream.jsonl" 2> /dev/null \
     | jq -R -e 'fromjson? | select(.type == "turn.completed" or .type == "turn.failed")' > /dev/null 2>&1
@@ -216,7 +219,8 @@ run() {
 
   mkdir -p "${out}"
   [[ -z "$(ls -A "${out}")" ]] || die "${out} is not empty; every run gets a directory of its own"
-  mkdir "${out}/bin" "${out}/state" "${out}/tmp" "${out}/codex-home"
+  local home="${out}/codex-home"
+  mkdir "${out}/bin" "${out}/state" "${out}/tmp" "${home}"
   : > "${out}/gh-calls.log"
   [[ -z "${gh_target}" ]] || printf '%s\n' "${gh_target}" > "${out}/gh-target"
   cat > "${out}/bin/gh" <<'EOF'
@@ -235,17 +239,18 @@ EOF
     ln -sf "${path}" "${out}/bin/${path##*/}"
   done
 
-  ln -s "${auth}" "${out}/codex-home/auth.json"
+  ln -s "${auth}" "${home}/auth.json"
   # A login shell, or the snapshot Codex takes of one, puts the user's own PATH
   # in front of the sealed one: the session would reach the real gh.
   printf '%s\n' 'approval_policy = "on-request"' 'sandbox_mode = "workspace-write"' \
-    'approvals_reviewer = "auto_review"' 'allow_login_shell = false' '' '[features]' 'shell_snapshot = false' \
+    'approvals_reviewer = "auto_review"' 'allow_login_shell = false' 'model_reasoning_effort = "high"' \
+    '' '[features]' 'shell_snapshot = false' \
     'multi_agent_v2 = true' \
-    > "${out}/codex-home/config.toml"
-  {
-    CODEX_HOME="${out}/codex-home" "${codex}" plugin marketplace add "${marketplace}" \
-      && CODEX_HOME="${out}/codex-home" "${codex}" plugin add "${plugin##*/}@${marketplace_name}"
-  } > "${out}/install.log" 2>&1 || die "cannot install ${plugin##*/}@${marketplace_name}: see ${out}/install.log"
+    > "${home}/config.toml"
+  (
+    export CODEX_HOME="${home}"
+    "${codex}" plugin marketplace add "${marketplace}" && "${codex}" plugin add "${plugin##*/}@${marketplace_name}"
+  ) > "${out}/install.log" 2>&1 || die "cannot install ${plugin##*/}@${marketplace_name}: see ${out}/install.log"
 
   printf 'plugin=%s\nhead=%s\n' "${plugin}" "${head}" > "${out}/summary"
 
@@ -255,7 +260,7 @@ EOF
   (
     cd "${dir}"
     exec env PATH="${out}/bin:${SYSTEM_PATH}" XDG_STATE_HOME="${out}/state" TMPDIR="${out}/tmp" \
-      CODEX_HOME="${out}/codex-home" \
+      CODEX_HOME="${home}" \
       "${codex}" exec --json --dangerously-bypass-hook-trust --skip-git-repo-check --add-dir "${out}" \
       ${codex_args[@]+"${codex_args[@]}"} - < "${prompt}" > "${out}/stream.jsonl" 2> "${out}/stderr.log"
   ) &

@@ -12,8 +12,7 @@ set -euo pipefail
 # Codex keeps about 2,500 tokens of a hook's output (10,000 bytes, not
 # characters) and replaces the rest with a head-and-tail preview and a file
 # path. The skill is past that, so the handler in hooks.json sets
-# additionalContextLimit to 0, which the test holds. The test also holds the
-# real skill to 9,500 characters: every session pays for it.
+# additionalContextLimit to 0, which the test holds.
 #
 # A missing or empty skill must not cost the user the session: report on
 # stderr and exit 1, which SessionStart treats as a non-blocking error.
@@ -91,7 +90,6 @@ body="$(awk '
 
 [[ -n "${body}" ]] || fail "${SKILL_FILE} has no body"
 
-# The body points at its files from this directory.
 printf 'Base directory for this skill: %s\n\n%s\n' "$(cd -- "${SKILL_DIR}" && pwd)" "${body}"
 compact_reminder || true
 reflect_reminder || true

@@ -15,10 +15,7 @@ readonly TEST_DIR
 readonly SCRIPT="${TEST_DIR}/load-mode-skill.sh"
 readonly HOOKS_JSON="${TEST_DIR}/../hooks/hooks.json"
 readonly REAL_SKILL_DIR="${TEST_DIR}/../skills/mode"
-# No cap of Codex's: the handler lifts its limit. The number is what every
-# session is asked to pay, 500 over the Claude Code plugin's for the three
-# rules only Codex needs (keep the turn open, start subagents, the sandbox).
-readonly MAX_CHARS=9500
+readonly ENTRY_BUDGET_CHARS=9500
 readonly MAX_SKILL_LINES=150
 
 WORK="$(mktemp -d)"
@@ -84,10 +81,9 @@ reminder() {
   grep '^reflect の記録が' <<< "$1" || true
 }
 
-# The budget is in characters. wc -m depends on the locale and counts bytes
-# under C, three per kana.
-utf16_length() {
-  python3 -c 'import sys; print(len(sys.stdin.buffer.read().decode("utf-8").encode("utf-16-le")) // 2)'
+# wc -m depends on the locale and counts bytes under C, three per kana.
+char_count() {
+  python3 -c 'import sys; print(len(sys.stdin.buffer.read().decode("utf-8")))'
 }
 
 dir="$(new_skill plain <<'EOF'
@@ -270,9 +266,9 @@ check 'the shipped skill carries the compaction line with its note' \
   '1' "$(compact_line "${out}" | grep -c '進行メモ')"
 check 'the shipped skill carries the reminder too' \
   'reflect の記録が 99999 件あります。' "$(tail -n 1 <<< "${out}")"
-chars="$(utf16_length <<< "${out}")"
-check "the shipped skill, its path and the reminder fit ${MAX_CHARS} characters (is ${chars})" \
-  'yes' "$( ((chars <= MAX_CHARS)) && echo yes || echo no)"
+chars="$(char_count <<< "${out}")"
+check "the shipped skill, its path and the reminder fit ${ENTRY_BUDGET_CHARS} characters (is ${chars})" \
+  'yes' "$( ((chars <= ENTRY_BUDGET_CHARS)) && echo yes || echo no)"
 
 skill_lines="$(wc -l < "${REAL_SKILL_DIR}/SKILL.md" | tr -d ' ')"
 check "the shipped SKILL.md fits ${MAX_SKILL_LINES} lines (is ${skill_lines})" \
@@ -318,10 +314,7 @@ check 'the entry skill tells the session to read rules.md first' \
   'yes' "$(grep -q "最初の tool 呼び出しは、${tick}rules.md${tick}" "${REAL_SKILL_DIR}/SKILL.md" && echo yes || echo no)"
 check 'rules.md exists and says when it is read again' \
   '1' "$(grep -c '圧縮のあとは読み直す' "${REAL_SKILL_DIR}/rules.md" || true)"
-# Codex wakes no turn that ended. On medium effort gpt-6-luna still closed its
-# turn on a progress report in five runs of five, with this line or without;
-# on high it went on to the push. The line stays because it is true, not
-# because it was seen to hold.
+# Codex wakes no turn that ended.
 check 'the entry skill tells a code change not to end its turn before the report' \
   '1' "$(grep -c '^- 終えない：code を変える依頼では、手順書の報告の段に着くか、止まる線、blocker、承認の拒否に当たるまで、turn を終えない。' "${REAL_SKILL_DIR}/SKILL.md")"
 check 'the entry skill carries the read-before-write rule in one line' \
@@ -516,13 +509,11 @@ check 'the SessionStart hook has no matcher and no if' \
 check 'the SessionStart hook runs this script through bash, synchronously, with a 10 second timeout' \
   "bash \"\${PLUGIN_ROOT}/scripts/load-mode-skill.sh\" false null 10" \
   "$(jq -r '.hooks.SessionStart[].hooks[] | "\(.command) \(.async // false) \(.args | type) \(.timeout)"' "${HOOKS_JSON}")"
-# Past about 2,500 tokens Codex keeps the head and the tail of a hook's output.
 check 'the SessionStart hook lifts the limit on what reaches the context' \
   '0' "$(jq -r '.hooks.SessionStart[].hooks[].additionalContextLimit' "${HOOKS_JSON}")"
 # Any other key at the top makes Codex drop the whole file.
 check 'hooks.json has no top-level key Codex does not read' \
   '' "$(jq -r 'keys - ["description", "hooks"] | join(" ")' "${HOOKS_JSON}")"
-# A Stop hook's stdout has to be JSON.
 check 'the Stop hook runs the branch cleanup through bash' \
   "bash \"\${PLUGIN_ROOT}/scripts/cleanup-merged-branches.sh\"" "$(jq -r '.hooks.Stop[].hooks[].command' "${HOOKS_JSON}")"
 

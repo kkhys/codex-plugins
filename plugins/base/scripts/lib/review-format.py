@@ -50,13 +50,9 @@ MAX_SENTENCES = {"comment": 4, "reply": 2}
 # that does not block approval. More of either is a review that was not finished.
 MAX_COMMENTS = {"question": 2, "optional": 1}
 
-# The line a reply has to open with to go out without the marker. The same
-# pattern is what is_agent_reply in unresolved-threads.jq looks for, so a reply
-# under any other name keeps the marker and is still recognized as answered.
 REPLY_SIGNATURE = re.compile(
     r"^!\[[^\]]*\]\(https://img\.shields\.io/badge/Codex-(fixed|no_change|deferred|question)-"
 )
-# Badges on one line: Codex, then Claude Code, then the rest by name.
 BADGE_ORDER = {"Codex": 0, "Claude Code": 1}
 
 BLANK_BEFORE = {"badge", "heading", "details", "details-start", "details-end", "fold"}
@@ -65,7 +61,6 @@ FOLD_ROLES = {"details", "details-start", "summary", "details-end", "fold"}
 
 
 def badge_parts(path):
-    """`Codex-needs_fix-d73a49` -> (`Codex`, `needs fix`); Nones when not name-verdict-color."""
     parts = path.replace("--", "\0").split("-")
     if len(parts) != 3:
         return None, None

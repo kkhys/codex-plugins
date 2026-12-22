@@ -20,22 +20,27 @@ def is_trusted:
   or (((.author.login // "") | ascii_downcase | rtrimstr("[bot]")) as $login
       | trusted_bots | index($login) != null);
 
-# An agent's reply opens with the marker (older replies) or with a Codex
-# badge of a reply kind, which replaced it; an "(aside)" line may stand before
-# the badge. A review comment carries a Codex badge too (needs fix,
-# optional), and that is a finding, not an answer. review-format.py leaves the
-# marker off a reply only when it opens with this same pattern.
-# The same user runs the Claude Code plugin this one is ported from, on the
-# same pull requests: its marker and its badge are read as answers too, or a
-# thread it answered would be fixed and answered a second time.
+# Agents whose reply settles a thread for this plugin: itself, and the Claude
+# Code plugin it is ported from, which the same user runs on the same pull
+# requests. A thread that one answered is not fixed and answered again.
+def answering_agents: ["Codex", "Claude Code"];
+
+# An agent's reply opens with its marker (older replies) or with its badge of
+# a reply kind, which replaced it; an "(aside)" line may stand before the
+# badge. A review comment carries a badge too (needs fix, optional), and that
+# is a finding, not an answer. review-format.py leaves the marker off a reply
+# only when it opens with the Codex badge.
 # Yields the kind of the reply ("marker" for the older form), or null.
 def agent_reply_kind:
-  if startswith(marker) or startswith("[from Claude Code]") then "marker"
-  else ([ split("\n")[] | select(test("^\\s*$") | not) ]
-        | (if .[0] == "(aside)" then .[1] else .[0] end) // ""
-        | (capture("^!\\[[^\\]]*\\]\\(https://img\\.shields\\.io/badge/(Codex|Claude_Code)-(?<kind>fixed|no_change|deferred|question)-").kind
-           // null))
-  end;
+  . as $body
+  | if any(answering_agents[]; . as $agent | $body | startswith("[from \($agent)]")) then "marker"
+    else ([ split("\n")[] | select(test("^\\s*$") | not) ]
+          | (if .[0] == "(aside)" then .[1] else .[0] end) // ""
+          | (capture("^!\\[[^\\]]*\\]\\(https://img\\.shields\\.io/badge/(?<agent>[^-]+)-(?<kind>fixed|no_change|deferred|question)-")
+             | select(.agent | gsub("_"; " ") | IN(answering_agents[]))
+             | .kind)
+            // null)
+    end;
 
 def is_agent_reply: agent_reply_kind != null;
 

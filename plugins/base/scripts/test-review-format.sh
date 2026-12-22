@@ -34,7 +34,6 @@ check() {
 
 readonly APPROVED='![Codex approved](https://img.shields.io/badge/Codex-approved-2ea44f?style=flat-square)'
 readonly NEEDS_FIX='![Codex needs fix](https://img.shields.io/badge/Codex-needs_fix-d73a49?style=flat-square)'
-readonly CODEX_NEEDS_FIX='![Codex needs fix](https://img.shields.io/badge/Codex-needs_fix-d73a49?style=flat-square)'
 readonly QUESTION='![Codex question](https://img.shields.io/badge/Codex-question-0969da?style=flat-square)'
 readonly OPTIONAL='![Codex optional](https://img.shields.io/badge/Codex-optional-6e7781?style=flat-square)'
 readonly FIXED='![Codex fixed](https://img.shields.io/badge/Codex-fixed-2ea44f?style=flat-square)'
@@ -127,11 +126,11 @@ check 'a comment gets the blank line after its badge' \
 
 発言が文字起こしに出ません。" "$(jq -r '.comments[0].body' "${WORK}/out")"
 
-run review "$(review "${APPROVED}  ${CODEX_NEEDS_FIX/needs_fix-d73a49/approved-2ea44f}
+run review "$(review "${APPROVED}  ${APPROVED/Codex-/Claude_Code-}
 
 問題ありません。")"
 check 'badges on one line are joined by a single space' \
-  "${APPROVED} ${CODEX_NEEDS_FIX/needs_fix-d73a49/approved-2ea44f}" "$(jq -r '.body' "${WORK}/out" | head -n 1)"
+  "${APPROVED} ${APPROVED/Codex-/Claude_Code-}" "$(jq -r '.body' "${WORK}/out" | head -n 1)"
 
 run review "$(review "<details>
 <summary>Checked (1)</summary>
@@ -311,8 +310,6 @@ ${APPROVED}
 任意です。")"
 check 'a badge only inside a fold does not sign the summary' 'false' "$(jq '.badged' "${WORK}/out")"
 
-# The watcher recognizes an answered thread by the marker or the Codex
-# badge; a reply signed by any other name has to keep the marker.
 run replies "$(replies "${FIXED/Codex-/Claude_Code-}
 
 直しました。")"
@@ -388,8 +385,6 @@ agrees() {
   recognized="$(jq -L "${LIB_DIR}" 'include "unresolved-threads"; .replies[0].body | is_agent_reply' "${WORK}/out")"
   check "${label}" "$3 $3" "${badged} ${recognized}"
 }
-# The reader also takes the answers of the Claude Code plugin this one is
-# ported from: the same user runs both on the same pull requests.
 reply_kind() {
   jq -n -L "${LIB_DIR}" --arg body "$1" 'include "unresolved-threads"; $body | agent_reply_kind'
 }
@@ -399,9 +394,9 @@ check 'a reply the Claude Code plugin signed with its badge reads as answered' \
 直しました。")"
 check 'and so does one under its marker' '"marker"' "$(reply_kind '[from Claude Code] 直しました。')"
 check 'a finding under the Claude Code badge is no answer' \
-  'null' "$(reply_kind '![Claude Code needs fix](https://img.shields.io/badge/Claude_Code-needs_fix-d73a49?style=flat-square)
+  'null' "$(reply_kind "${NEEDS_FIX/Codex-/Claude_Code-}
 
-直してください。')"
+直してください。")"
 check 'a badge of any other name is no answer' \
   'null' "$(reply_kind "${FIXED/Codex-/Gemini-}
 

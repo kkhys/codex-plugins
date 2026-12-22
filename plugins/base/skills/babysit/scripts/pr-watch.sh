@@ -31,7 +31,6 @@ readonly SUBSCRIPTION_RENEW_MARGIN=600
 pr_arg="auto"
 action="once"
 interval=30
-# For a caller that passes no --timeout; babysit passes 1500 and waits again.
 timeout_secs=259200
 # Plain comments in the PR conversation send no event, so the listener gives up
 # after 5 minutes and the snapshot is read anyway.

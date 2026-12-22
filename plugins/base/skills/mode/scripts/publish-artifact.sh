@@ -209,14 +209,10 @@ if [[ -n "${current}" ]]; then
   status=updated
 fi
 
-signed() {
-  printf '%s\n\n<!-- %s %s -->\n' "${body}" "${MARK}" "${input_hash}"
-}
-
 gh pr-artifact --help > /dev/null 2>&1 || cannot 'the gh pr-artifact extension is not installed'
 # The body goes in on stdin, so the references resolve from the directory
 # the command runs in.
-record="$(cd -- "${body_dir}" && signed \
+record="$(cd -- "${body_dir}" && printf '%s\n\n<!-- %s %s -->\n' "${body}" "${MARK}" "${input_hash}" \
   | gh pr-artifact publish "${url}" --name "${name}" --type "${type}" --commit "${commit}" \
     --body-file - ${attach_flags[@]+"${attach_flags[@]}"})" \
   || cannot "gh pr-artifact publish failed${record:+: ${record}}"

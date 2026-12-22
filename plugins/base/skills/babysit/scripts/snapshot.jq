@@ -151,9 +151,6 @@ $raw.data.repository.pullRequest as $pr
    or ($s.copilot.reviewed_head_sha and $s.copilot.unresolved_thread_count == 0)) as $copilot_clean
 | ($s.pr.mergeable == "CONFLICTING" or $s.pr.merge_state_status == "DIRTY") as $conflicting
 | ($s.pr.merge_state_status == "BEHIND") as $behind
-# `terminal` says the PR left review. `ready` is where the Codex watch ends;
-# report_ready is emitted once per head, so a caller that comes back to the
-# same head decides by `ready`, not by the action.
 | (if $s.pr.state == "MERGED" then "merged"
    elif $s.pr.state == "CLOSED" then "closed"
    else null end) as $terminal

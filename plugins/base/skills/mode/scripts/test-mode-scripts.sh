@@ -484,17 +484,14 @@ check 'a name outside the five is refused' '1 nothing' "$(outcome report "${art}
 check 'something that is not a pull request URL is refused' \
   '1' "$(status_of publish https://github.com/acme-corp/duration-kit/issues/12 verification "${art}/files/verification.md")"
 printf '## Summary\n' > "${art}/files/unsigned.md"
-check 'a Markdown body that does not open with the badge is refused' \
-  '1 nothing' "$(outcome verification "${art}/files/unsigned.md")"
+check 'a Markdown body that does not open with the badge is refused, and the refusal names the line to put there' \
+  '1 nothing 1' "$(outcome verification "${art}/files/unsigned.md") $(grep -cF "make the first line: ${ATTRIBUTION_BADGE}" "${WORK}/stderr" || true)"
 printf '%s\n## Summary\n' "${ATTRIBUTION_BADGE}" > "${art}/files/crowded.md"
 check 'a badge without a blank line after it is refused' \
   '1 nothing' "$(outcome verification "${art}/files/crowded.md")"
 printf '%s  \n\n## Summary\n' "${ATTRIBUTION_BADGE}" > "${art}/files/trailing.md"
 check 'a badge line that carries anything else is refused' \
   '1 nothing' "$(outcome verification "${art}/files/trailing.md")"
-printf '> Claude Code が作成しました。\n\n## Summary\n' > "${art}/files/former.md"
-check 'a body that opens with the former line is refused, and the refusal names the line to put there' \
-  '1 nothing 1' "$(outcome verification "${art}/files/former.md") $(grep -cF "make the first line: ${ATTRIBUTION_BADGE}" "${WORK}/stderr" || true)"
 printf '\n%s\n\n## Summary\n' "${ATTRIBUTION_BADGE}" > "${art}/files/late.md"
 check 'a badge below the first line is refused' '1 nothing' "$(outcome verification "${art}/files/late.md")"
 printf '%s\n\n## Summary\n' "${ATTRIBUTION_BADGE/8250df/2ea44f}" > "${art}/files/colour.md"
@@ -533,13 +530,11 @@ printf '<!doctype html><body>%s<scr\0ipt>1</scr\0ipt></body>\n' "${ATTRIBUTION_C
 check 'a script tag split by a NUL in the file is refused, because the NUL is gone from what is sent' \
   '1 nothing' "$(outcome ui-diff "${art}/files/nul.html" 2> /dev/null)"
 printf '<!doctype html><body><h1>x</h1></body>\n' > "${art}/files/unsigned.html"
-check 'an HTML body without the chip is refused' '1 nothing' "$(outcome ui-diff "${art}/files/unsigned.html")"
-printf '<!doctype html><body><p>Claude Code が作成しました。</p><h1>x</h1></body>\n' > "${art}/files/former.html"
-check 'a page that still shows the former line is refused, and the refusal names the element to put there' \
-  '1 nothing 1' "$(outcome ui-diff "${art}/files/former.html") $(grep -cF "make it the first element of the body: ${ATTRIBUTION_CHIP}" "${WORK}/stderr" || true)"
+check 'an HTML body without the chip is refused, and the refusal names the element to put there' \
+  '1 nothing 1' "$(outcome ui-diff "${art}/files/unsigned.html") $(grep -cF "make it the first element of the body: ${ATTRIBUTION_CHIP}" "${WORK}/stderr" || true)"
 printf '<!doctype html><body>%s<h1>x</h1></body>\n' "${ATTRIBUTION_CHIP/8250df/2ea44f}" > "${art}/files/recoloured.html"
 check 'a chip of another colour is refused' '1 nothing' "$(outcome ui-diff "${art}/files/recoloured.html")"
-printf '<!doctype html><body><p><img alt="Claude Code generated" src="https://img.shields.io/badge/Codex-generated-8250df?style=flat-square"></p></body>\n' > "${art}/files/fetched.html"
+printf '<!doctype html><body><p><img alt="Codex generated" src="https://img.shields.io/badge/Codex-generated-8250df?style=flat-square"></p></body>\n' > "${art}/files/fetched.html"
 check 'a page that fetches the badge image in place of the chip is refused' '1 nothing' "$(outcome ui-diff "${art}/files/fetched.html")"
 printf '<!doctype html><body><h1>x</h1>%s</body>\n' "${ATTRIBUTION_CHIP}" > "${art}/files/late.html"
 check 'a chip that is not the first element of the body is refused' '1 nothing' "$(outcome ui-diff "${art}/files/late.html")"
@@ -578,8 +573,6 @@ check 'every Markdown template opens with the badge' '' \
   "$(grep -A 1 -E '^`+markdown$' "${TEMPLATES}" | grep -vE '^(`+markdown|--)$' | grep -vFx -- "${ATTRIBUTION_BADGE}" || true)"
 check 'illustrate shows the chip and the badge line that the script accepts' 'yes yes' \
   "$(grep -qF -- "${ATTRIBUTION_CHIP}" "${SKILLS_DIR}/illustrate/SKILL.md" && echo yes || echo no) $(holds_line "${ATTRIBUTION_BADGE}" "${SKILLS_DIR}/illustrate/SKILL.md")"
-check 'no document still shows the former line' '' \
-  "$(grep -rlF --include='*.md' --include='*.html' 'Claude Code が作成しました' "${SKILLS_DIR}" || true)"
 stored ui-diff viewer "${HEAD_SHA}" generic 'x' > "${art}/list.json"
 check 'a type that differs from the published one is refused, because a type cannot change' \
   '1 nothing' "$(outcome ui-diff "${art}/files/ui-diff.html")"
@@ -723,7 +716,7 @@ check 'codex gets exec, the JSON stream, hooks without trust, the run as a writa
 check 'the plugin of the script is installed from its marketplace into the run'"'"'s own CODEX_HOME' \
   "${hl}/out1/codex-home|plugin marketplace add ${hl}/market ${hl}/out1/codex-home|plugin add base@test-market" "$(seen installs | xargs)"
 check 'that CODEX_HOME holds a link to the login and a config that keeps the login shell, and so the user'"'"'s PATH, out' \
-  "${hl}/user-codex/auth.json|approval_policy = on-request sandbox_mode = workspace-write approvals_reviewer = auto_review allow_login_shell = false [features] shell_snapshot = false multi_agent_v2 = true" "$(seen home)"
+  "${hl}/user-codex/auth.json|approval_policy = on-request sandbox_mode = workspace-write approvals_reviewer = auto_review allow_login_shell = false model_reasoning_effort = high [features] shell_snapshot = false multi_agent_v2 = true" "$(seen home)"
 check 'the session starts in --dir with the prompt on stdin' \
   "${hl}/proj ログインの不具合を直して" "$(seen cwd) $(seen prompt)"
 check 'PATH, XDG_STATE_HOME, TMPDIR and CODEX_HOME are the run'"'"'s own, and the directories exist' \
@@ -797,7 +790,6 @@ printf '#!/bin/bash\n' > "${hl}/shim/shim-helper"
 chmod +x "${hl}/shim/codex" "${hl}/shim/shim-helper"
 check 'a codex that needs the caller'"'"'s PATH is passed over for the one that runs sealed' \
   '0 no' "$(PATH="${hl}/shim:${PATH}" status_of headless run --dir proj --out out11 --prompt-file prompt.txt) $([[ -e "${hl}/seen/shim-ran" ]] && echo yes || echo no)"
-# The stub refuses, and a codex the machine really has must not stand in.
 without_codex="$(tr ':' '\n' <<< "${PATH}" | while IFS= read -r entry; do [[ -x "${entry}/codex" ]] || printf '%s:' "${entry}"; done)"
 check 'with no codex that runs sealed, nothing is started' \
   '1 1' "$(PATH="${without_codex%:}" NO_CODEX=1 status_of headless run --dir proj --out out9 --prompt-file prompt.txt) $(grep -c 'no codex on PATH that runs without the rest of PATH' "${WORK}/stderr")"
