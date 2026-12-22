@@ -1,7 +1,7 @@
 {
   "name": "base",
-  "version": "0.2.10",
-  "description": "Personal development workflow for Codex: commit and PR conventions, stacked PRs, PR review and babysitting, CI diagnosis, Renovate merging, PR QA recording, Qase QA runs and case writing, and writing and explaining aids",
+  "version": "0.2.11",
+  "description": "Personal development workflow for Codex: an entry skill that a SessionStart hook loads into every session, the playbooks, principles and tools it routes to, and six tool skills, taking a request from a code change to a draft PR, green CI and, in kkhys-owned repositories, the merge",
   "interface": {
     "displayName": "Base",
     "shortDescription": "Personal development workflow",
