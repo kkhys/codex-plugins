@@ -5,9 +5,10 @@ Codex has no `plugin validate` command, so this catches what otherwise
 surfaces only at install or load time: a plugin path that does not exist, a
 plugin whose directory name differs from its manifest name (Codex identifies
 a plugin by its directory), a missing skills directory, and SKILL.md
-frontmatter Codex would reject or misread (the rules mirror the bundled
-skill-creator's quick_validate.py, minus the PyYAML dependency: frontmatter
-here is one `key: value` per line, plus an indented `metadata:` block).
+frontmatter Codex would reject, misread or ignore (the rules follow the
+bundled skill-creator's quick_validate.py, without PyYAML and with only the
+keys Codex reads: frontmatter here is one `key: value` per line, plus an
+indented `metadata:` block).
 """
 
 import json
@@ -18,7 +19,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 MARKETPLACE = ROOT / ".agents" / "plugins" / "marketplace.json"
 
-SKILL_FRONTMATTER_KEYS = {"name", "description", "license", "allowed-tools", "metadata"}
+# The keys Codex reads. Any other is ignored without an error.
+SKILL_FRONTMATTER_KEYS = {"name", "description", "metadata"}
 SKILL_NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 SKILL_NAME_MAX = 64
 SKILL_DESCRIPTION_MAX = 1024
